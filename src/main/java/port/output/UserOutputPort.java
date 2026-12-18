@@ -15,7 +15,11 @@ public interface UserOutputPort {
 
     boolean verificarEmail(String email);
 
+    boolean verificarEmailOutroUsuario(String email, Long id);
+
     boolean verificarCpf(String cpf);
+
+    boolean verificarCpfOutroUsuario(String cpf, Long id);
 
     void deletarPorId(Long id);
 }

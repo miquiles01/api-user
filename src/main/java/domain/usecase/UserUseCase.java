@@ -20,7 +20,8 @@ public class UserUseCase implements UserInputPort {
     @Override
     public User cadastrar(User user) {
 
-        validateUserData(user);
+        validarCadastro(user);
+
         user.setDataCadastro(LocalDateTime.now());
 
         return outputPort.cadastrar(user);
@@ -47,32 +48,14 @@ public class UserUseCase implements UserInputPort {
 
         User existing = buscarId(id);
 
-        if (edicao.getEmail() != null &&
-                !edicao.getEmail().equalsIgnoreCase(existing.getEmail())) {
-
-            if (outputPort.verificarEmail(edicao.getEmail())) {
-                throw new IllegalArgumentException(
-                        "Email já está cadastrado."
-                );
-            }
-        }
-
-        if (edicao.getCpf() != null &&
-                !edicao.getCpf().equals(existing.getCpf())) {
-
-            if (outputPort.verificarCpf(edicao.getCpf())) {
-                throw new IllegalArgumentException(
-                        "CPF já está cadastrado."
-                );
-            }
-        }
+        validarEdicao(edicao, existing);
 
         if (edicao.getNome() != null) {
-            existing.setNome(edicao.getNome());
+            existing.setNome(edicao.getNome().trim());
         }
 
         if (edicao.getEmail() != null) {
-            existing.setEmail(edicao.getEmail());
+            existing.setEmail(edicao.getEmail().trim());
         }
 
         if (edicao.getCpf() != null) {
@@ -90,10 +73,11 @@ public class UserUseCase implements UserInputPort {
     public void deletarPorId(Long id) {
 
         buscarId(id);
+
         outputPort.deletarPorId(id);
     }
 
-    private void validateUserData(User user) {
+    private void validarCadastro(User user) {
 
         if (user.getNome() == null || user.getNome().isBlank()) {
             throw new IllegalArgumentException(
@@ -101,12 +85,8 @@ public class UserUseCase implements UserInputPort {
             );
         }
 
-        if (user.getEmail() == null ||
-                !user.getEmail().contains("@")) {
-            throw new IllegalArgumentException(
-                    "Email inválido."
-            );
-        }
+        validarEmail(user.getEmail());
+        validarCpf(user.getCpf());
 
         if (outputPort.verificarEmail(user.getEmail())) {
             throw new IllegalArgumentException(
@@ -118,6 +98,59 @@ public class UserUseCase implements UserInputPort {
                 outputPort.verificarCpf(user.getCpf())) {
             throw new IllegalArgumentException(
                     "CPF já está em uso."
+            );
+        }
+    }
+
+    private void validarEdicao(User edicao, User existing) {
+
+        if (edicao.getNome() != null && edicao.getNome().isBlank()) {
+            throw new IllegalArgumentException(
+                    "Nome não pode ser vazio."
+            );
+        }
+
+        if (edicao.getEmail() != null) {
+
+            validarEmail(edicao.getEmail());
+
+            if (!edicao.getEmail().equalsIgnoreCase(existing.getEmail())
+                    && outputPort.verificarEmail(edicao.getEmail())) {
+
+                throw new IllegalArgumentException(
+                        "Email já está cadastrado."
+                );
+            }
+        }
+
+        if (edicao.getCpf() != null) {
+
+            validarCpf(edicao.getCpf());
+
+            if (!edicao.getCpf().equals(existing.getCpf())
+                    && outputPort.verificarCpf(edicao.getCpf())) {
+
+                throw new IllegalArgumentException(
+                        "CPF já está cadastrado."
+                );
+            }
+        }
+    }
+
+    private void validarEmail(String email) {
+
+        if (email == null || email.isBlank() || !email.contains("@")) {
+            throw new IllegalArgumentException(
+                    "Email inválido."
+            );
+        }
+    }
+
+    private void validarCpf(String cpf) {
+
+        if (cpf != null && !cpf.matches("\\d{11}")) {
+            throw new IllegalArgumentException(
+                    "CPF deve conter 11 números."
             );
         }
     }
